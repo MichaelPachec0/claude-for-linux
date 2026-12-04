@@ -52,6 +52,8 @@ let content = fs.readFileSync(INDEX_JS_PATH, 'utf8');
 // The arity also drifts between releases (4 params through 1.30096.1, 3 in
 // 1.44121.0 after the abort controller moved into the wrapper), so accept any
 // non-empty parameter list and rely on the proximity sanity check below.
+// Since 18.35363.0 the last parameter carries a default (`e_c(e,t,r,i,o=!1)`), so
+// each parameter may have a simple `=<default>` with no commas or parens in it.
 const vmStartIdx = content.indexOf('[VM:start] Beginning startup');
 if (vmStartIdx === -1) {
   console.error('  ERROR: Could not find "[VM:start] Beginning startup" log string');
@@ -60,7 +62,7 @@ if (vmStartIdx === -1) {
 
 // The minifier's identifier alphabet includes `$`, so identifier classes must be
 // [\w$], not \w.
-const declRe = /async function ([\w$]+)\(([\w$]+(?:,[\w$]+)*)\)\{/g;
+const declRe = /async function ([\w$]+)\(([\w$]+(?:=[^,(){}]+)?(?:,[\w$]+(?:=[^,(){}]+)?)*)\)\{/g;
 let m, decl = null;
 while ((m = declRe.exec(content)) !== null) {
   if (m.index >= vmStartIdx) break;
@@ -96,6 +98,9 @@ console.log(`  Found VM start function: ${funcName}(${params.join(',')})`);
 //     ?.dispatchRunningStatusChanged(e)}
 // This yields `zJ(yv.Ready)`. Do not confuse it with the download-status
 // notifier (`kzr(vv.Ready)` -> dispatchDownloadStatusChange), a lookalike.
+// Since 18.35363.0 it takes a trailing options object, `F6(e,{toPage:t=!0}={})`;
+// a one-argument call keeps toPage=true, so extra parameters are allowed and
+// ignored.
 //
 // Legacy anchor: `X(Y.Ready)` immediately before the `lam_vm_startup_completed`
 // analytics event. As of 2.26454.0 that slot holds unrelated zero-arg calls
@@ -104,7 +109,7 @@ console.log(`  Found VM start function: ${funcName}(${params.join(',')})`);
 // `Nzr()` and made this dispatch a no-op.
 let statusDispatch = 'console.log("[Cowork Linux] Ready")';
 const notifierMatch = content.match(
-  /function ([\w$]+)\(([\w$]+)\)\{[^{}]*?\2===([\w$]+)\.Ready[^{}]*?\.dispatchRunningStatusChanged\(\2\)\}/
+  /function ([\w$]+)\(([\w$]+)(?:,[^()]*)?\)\{[^{}]*?\2===([\w$]+)\.Ready[^{}]*?\.dispatchRunningStatusChanged\(\2\)\}/
 );
 const readyArgMatch = content.match(
   /([\w$]+)\(([\w$]+)\.Ready\),[\w$.]+\(["`]lam_vm_startup_completed["`]/

@@ -469,9 +469,13 @@
               # gone, so instead of rewriting the template-image return, rewrite the switch
               # discriminant: on Linux a template-image flavor is treated as `png`, reaching
               # upstream's own Linux case (safe-icon / GNOME / dark-theme aware) unchanged.
+              # 18.35363.0: the ico case returns from a lookup table (`?DEl.dark:DEl.light`,
+              # with DEl={light:"Tray-Win32.ico",dark:"Tray-Win32-Dark.ico"}) instead of the
+              # literals, so the anchor no longer names the .ico files; the template-image
+              # and png cases that follow are what keep it unique.
               echo "[patch:08b] Patching tray icon filename selection..."
               patch_js 08b \
-                's{switch\(([\w\$.]+)\)(\{case["\x60]ico["\x60]:return[^;]*?["\x60]Tray-Win32-Dark\.ico["\x60]:["\x60]Tray-Win32\.ico["\x60];case["\x60]template-image["\x60]:return["\x60]TrayIconTemplate\.png["\x60];case["\x60]png["\x60]:)}{switch(process.platform==="linux"&&$1==="template-image"?"png":$1)$2}g' \
+                's{switch\(([\w\$.]+)\)(\{case["\x60]ico["\x60]:return[^;]*?;case["\x60]template-image["\x60]:return["\x60]TrayIconTemplate\.png["\x60];case["\x60]png["\x60]:)}{switch(process.platform==="linux"&&$1==="template-image"?"png":$1)$2}g' \
                 'switch\(process\.platform==="linux"&&[\w$.]+==="template-image"\?"png":[\w$.]+\)\{case["\x60]ico'
               echo "[patch:08b] Done"
 
@@ -565,9 +569,17 @@
               # wiring time hands the panel the same menu the popup would have shown. Linux
               # loses only the lazy rebuild-on-dirty, which the old native path never had
               # either (the panel re-reads the dbusmenu tree it was handed).
+              #
+              # 18.35363.0 note: the click handler moved into a helper,
+              # `EEl(Q9,(()=>{QOl("tray_click")}))`, so the click+right-click pair is gone.
+              # The right-click handler alone keeps its shape, and the tray var's
+              # `?.popUpContextMenu(menu)` occurs only there, so anchor on that handler and
+              # wrap it in a parenthesised comma expression in place (it sits in a comma
+              # sequence; the parens keep the replacement a single operand). The menu
+              # (`VOl=K6c()`) is still built before the handlers are wired.
               echo "[patch:18] Patching tray native context menu (Linux)..."
               patch_js 18 \
-                's{(([\w\$]+)\.on\(["\x60]click["\x60],\(\(\)=>\{[\w\$]+\(\)\|\|[\w\$]+\(\)\}\)\)),(\2\.on\(["\x60]right-click["\x60],\(\(\)=>\{\(async\(\)=>\{.{0,400}?\2\?\.popUpContextMenu\(([\w\$]+)\)\)\}\)\(\)\}\)\))}{$1,process.platform==="linux"&&$2.setContextMenu($4),process.platform!=="linux"&&$3}g' \
+                's{(([\w\$]+)\.on\(["\x60]right-click["\x60],\(\(\)=>\{\(async\(\)=>\{.{0,400}?\2\?\.popUpContextMenu\(([\w\$]+)\)\)\}\)\(\)\}\)\))}{(process.platform==="linux"&&$2.setContextMenu($3),process.platform!=="linux"&&$1)}g' \
                 'process\.platform==="linux"&&[\w$]+\.setContextMenu\([\w$]+\),process\.platform!=="linux"&&[\w$]+\.on\(["\x60]right-click'
               echo "[patch:18] Done"
 
@@ -655,6 +667,21 @@
               grep -qF '__claudeCcdWrapped' "$INDEX" \
                 || { echo "ERROR: patch 16 (loader shim append) failed to apply"; exit 1; }
               echo "[patch:16] Done"
+
+              # --- Patch 22: Electron API polyfills for nixpkgs Electron (append) ---
+              # The bundle calls Electron APIs that nixpkgs' electron_44 lacks on Linux
+              # (Anthropic's Linux build ships Electron 45). As of 18.35363.0 that is
+              # app.isActive(), called by a browser-window-focus listener, which threw on
+              # every window focus. The append defines missing APIs on Linux only, and only
+              # when absent; listeners call them at event time, after index.js has run.
+              # Not an Electron-version gap: app.isActive is also undefined on Linux in
+              # electron_45 (45.2.1) and in the .deb's own Electron 45.4.1, so keep this
+              # across Electron bumps.
+              echo "[patch:22] Installing Electron API polyfills..."
+              cat ${./scripts/electron-linux-polyfills.js} >> "$INDEX"
+              grep -qF '[linux-polyfills]' "$INDEX" \
+                || { echo "ERROR: patch 22 (Electron polyfills append) failed to apply"; exit 1; }
+              echo "[patch:22] Done"
 
               # --- Patch 17: eIPC origin validation for bundled renderer windows (regex) ---
               # The auxiliary windows (find-in-page, about, quick, buddy) load their HTML from

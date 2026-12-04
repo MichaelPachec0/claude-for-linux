@@ -436,5 +436,22 @@ instance.keepMenuKey = () => false;
 // each entry with `e ? {...} : null`, so an all-null array means "unknown" and is
 // handled; without the method every snapshot logs a TypeError instead.
 instance.readProcessFootprints = (pids) => Promise.resolve(pids.map(() => null));
+// 18.35363.0: process-tree snapshot for the same telemetry. Callers chain
+// `.finally()` on the result, so it must be a promise; Anthropic's Linux binding
+// resolves to [] here, and so does this stub.
+instance.readProcessTree = () => Promise.resolve([]);
+// 18.35363.0: macOS window-server guards (repeat clicks to background windows,
+// page-initiated menus and printing, NSOpenPanel answering for hidden windows,
+// folder uploads). Callers treat `=== true` as "guard in place". Anthropic's own
+// Linux binding (claude-desktop .deb) returns false for every one of these, i.e.
+// "no guard on this platform", so the stub mirrors that rather than claiming a
+// protection that does not exist. The companion calls are no-ops there too.
+instance.setMacRepeatClickGuard = () => false;
+instance.setMacPageMenuGuard = () => false;
+instance.setMacPagePrintGuard = () => false;
+instance.setMacFilePanelGuard = () => false;
+instance.setFolderUploadGuard = () => false;
+instance.allowMacPagePrint = () => undefined;
+instance.answerFolderUpload = () => undefined;
 Object.assign(instance, safeFs);
 module.exports = instance;
