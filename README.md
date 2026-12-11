@@ -65,6 +65,32 @@ CLAUDE_DESKTOP_FOREGROUND=1 nix run github:heytcass/claude-for-linux
 
 See [NIX_README.md](./NIX_README.md) for detailed configuration options.
 
+### Patched DMG or official .deb?
+
+The flake ships two builds of the same app. The default packages (`.`,
+`#claude-desktop-fhs`) patch the macOS DMG to run on Linux. `#claude-deb-fhs`
+repackages Anthropic's official Linux `.deb` unmodified.
+
+```bash
+nix run .#claude-deb-fhs   # official Linux build
+```
+
+| | Patched DMG (`claude-desktop-fhs`) | Official .deb (`claude-deb-fhs`) |
+|---|---|---|
+| Source | macOS DMG, regex-patched at build time | Anthropic's apt `.deb`, unmodified |
+| Version bumps | Can break: patches re-anchor when upstream code moves (18.35363.0 broke 05, 08b and 18) | Version + hash only, fully automatic |
+| Release timing | Often ahead (DMG at 18.35363.0 while the .deb was at 18.19841.1) | Can lag the DMG |
+| Electron | nixpkgs `electron_44`; security updates come with nixpkgs | Anthropic's bundled Electron 45; updates only when they ship |
+| Missing APIs | Stubs and polyfills (native module, `app.isActive`, macOS guards) | Real Linux native module (`app.isActive` is missing there too) |
+| Cookie storage | Plaintext on disk (`EnableCookieEncryption` fuse is off in nixpkgs Electron) | Encrypted via libsecret (fuse on) |
+| Cowork | bubblewrap sandbox on the host kernel: no KVM, no VM download | Full QEMU/KVM VM: stronger isolation, needs `/dev/kvm`, ~1.4 GB image, more RAM |
+| Claude Code env | Login-shell env extraction fails (`ENOENT`), falls back to the app's env | Reads the login-shell env |
+| Risk | More moving parts we maintain | Opaque binaries; needs the FHS env to run |
+
+Both builds share `~/.config/Claude`. Because the patched build cannot read the
+.deb's encrypted cookies, switching from the .deb to the patched build signs you
+out; switching back the other way keeps you signed in.
+
 ### Ubuntu/Debian (Legacy)
 
 The `scripts/` directory contains older Ubuntu-specific scripts for Claude Desktop v1.1.1200. These target a pre-installed Electron app at `/opt/claude-desktop/`.
