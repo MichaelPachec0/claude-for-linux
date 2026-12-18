@@ -17,10 +17,10 @@
       # native Linux app: Linux Electron, Linux @ant/claude-native binding and the
       # QEMU/KVM Cowork VM. Version + per-arch .deb hashes are bumped automatically
       # by .github/workflows/auto-update-deb.yml.
-      claudeDebVersion = "18.19841.1";
+      claudeDebVersion = "19.39161.1";
       claudeDebHashes = {
-        x86_64-linux = "sha256-4oakiXFUuHA/8/+Cy6CaQM+eyKgJcGSwahXOqfTiSVk=";
-        aarch64-linux = "sha256-3jSz6N10KBPTU7+Ef/bu4VDkeffwjBL49pkXyQnFUhs=";
+        x86_64-linux = "sha256-/ICku73BrZgpDxlpYZMhtU+vGdMJ29HsSZbxfVKPRkw=";
+        aarch64-linux = "sha256-RFAuogakQT4+DG0OvrOe+WXVwTtCTjmyh2Fb3tCO+VY=";
       };
 
       supportedSystems = [ "x86_64-linux" "aarch64-linux" ];
