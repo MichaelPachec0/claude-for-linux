@@ -9,9 +9,9 @@
   outputs = { self, nixpkgs, flake-utils }:
     let
       # Claude Desktop version and source
-      claudeVersion = "18.35363.0";
-      claudeDmgHash = "sha256-wlkdaCgQoO1Bpis8232cE5CGSjqf+W2DEGa45TiF/mo=";
-      claudeDmgUrl = "https://downloads.claude.ai/releases/darwin/universal/${claudeVersion}/Claude-a0139420853e30026650186c4e4b89bcad9e6f90.dmg";
+      claudeVersion = "20.12914.0";
+      claudeDmgHash = "sha256-A5E9ps3DJot7pwnqedawjP3qv4bUxyNNBvTzWcNfySw=";
+      claudeDmgUrl = "https://downloads.claude.ai/releases/darwin/universal/${claudeVersion}/Claude-c0a659259ee1fa5e00247be63d1a97ab0588ab31.dmg";
 
       # Official Linux build (Anthropic apt repo). Unlike the DMG above this is a
       # native Linux app: Linux Electron, Linux @ant/claude-native binding and the
